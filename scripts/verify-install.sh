@@ -26,8 +26,12 @@ brew install --cask "$tap/blink"
 app=/Applications/Blink.app
 plist="$app/Contents/Info.plist"
 version="$(plutil -extract CFBundleShortVersionString raw "$plist")"
-build="$(plutil -extract CFBundleVersion raw "$plist")"
-grep -Fx "  version \"$version,$build\"" Casks/blink.rb
+grep -Fx "  version \"$version\"" Casks/blink.rb
+# Since 1.1.4 the build number is calculated from the version.
+if [[ "$version" != 1.1.3 ]]; then
+    IFS=. read -r major minor patch <<< "$version"
+    [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$((major * 1000000 + minor * 1000 + patch))" ]]
+fi
 [[ "$(plutil -extract BlinkChannel raw "$plist")" == release ]]
 [[ "$(plutil -extract BlinkSourceRevision raw "$plist")" == "$(gh api "repos/larinam/blink/commits/v$version" --jq .sha)" ]]
 [[ "$(lipo -archs "$app/Contents/MacOS/Blink")" == arm64 ]]

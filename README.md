@@ -31,7 +31,7 @@ brew uninstall --cask larinam/tap/blink
 
 ## How this tap updates
 
-The [Blink cask workflow](https://github.com/larinam/homebrew-tap/actions/workflows/blink.yml) checks hourly for [new numbered releases](https://github.com/larinam/blink/releases/latest). It skips the rolling Development preview. Each update checks the release manifest, GitHub asset digests and the published ZIP checksum. A clean Mac installs the candidate, verifies the app's signature, notarization ticket and source revision, then uninstalls it. Only a matching cask can be committed.
+The [Blink cask workflow](https://github.com/larinam/homebrew-tap/actions/workflows/blink.yml) checks hourly for [new numbered releases](https://github.com/larinam/blink/releases/latest). Each update checks the release manifest, GitHub asset digests and the published ZIP checksum. A clean Mac installs the candidate, verifies the app's signature, notarization ticket and source revision, then uninstalls it. Only a matching cask can be committed.
 
 Maintainers can run **Actions → Blink cask → Run workflow** on `main` to check immediately. If GitHub disables the schedule after prolonged inactivity, re-enable the workflow there.
 

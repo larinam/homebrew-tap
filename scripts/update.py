@@ -11,7 +11,8 @@ import tempfile
 REPO = "larinam/blink"
 BASE = f"https://github.com/{REPO}"
 CASK = Path(__file__).resolve().parents[1] / "Casks/blink.rb"
-VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
+PART = "(?:0|[1-9][0-9]{0,2})"  # Blink keeps each part below 1000.
+VERSION = rf"{PART}\.{PART}\.{PART}"
 
 
 def require(condition, message):
@@ -33,7 +34,7 @@ def latest_version(release):
 def current_version():
     if not CASK.exists():
         return None
-    match = re.search(r'^  version "(' + VERSION + r'),[0-9]+"$', CASK.read_text(), re.M)
+    match = re.search(r'^  version "(' + VERSION + r')"$', CASK.read_text(), re.M)
     require(match, "Unexpected version format in the current Blink cask")
     return match[1]
 
@@ -52,9 +53,12 @@ def download(release, name, directory):
 
 
 def package(info, version, revision):
-    build = info["bundle_version"]
-    require(re.fullmatch(r"[0-9]+", build), "Invalid build number")
-    name = f"Blink-{version}-build.{build}-macos-arm64.zip"
+    name = f"Blink-{version}-macos-arm64.zip"
+    if tuple(map(int, version.split("."))) <= (1, 1, 3):
+        # These releases also had a separate build number.
+        build = info["bundle_version"]
+        require(re.fullmatch(r"[0-9]+", build), "Invalid build number")
+        name = f"Blink-{version}-build.{build}-macos-arm64.zip"
     require(info["notarized"] is True and info["channel"] == "release" and
             info["version"] == version and info["source_revision"] == revision and
             info["archive"] == name and info["checksum"] == "SHA256SUMS.txt" and
@@ -70,11 +74,12 @@ def candidate(release, version, revision):
         digest = hashlib.sha256(download(release, name, directory)).hexdigest()
         sums = download(release, "SHA256SUMS.txt", directory).decode().strip()
         require(sums == f"{digest}  {name}", "ZIP does not match the published checksum")
+    archive = name.replace(version, "#{version}", 1)
     return f'''cask "blink" do
-  version "{version},{info["bundle_version"]}"
+  version "{version}"
   sha256 "{digest}"
 
-  url "{BASE}/releases/download/v#{{version.csv.first}}/Blink-#{{version.csv.first}}-build.#{{version.csv.second}}-macos-arm64.zip"
+  url "{BASE}/releases/download/v#{{version}}/{archive}"
   name "Blink"
   desc "Menu bar reminders for eye and movement breaks"
   homepage "{BASE}"
